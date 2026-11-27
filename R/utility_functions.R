@@ -2561,7 +2561,7 @@ validate_bayesianVARs_startvals <- function(x) {
 #' mod <- bvar(data, lags = 1L, prior_intercept = 10, draws = 10L, burnin = 0L, 
 #'             startvals = startvals, quiet = TRUE)
 #' 
-get_startvals <- function(prior_phi, prior_sigma, intercept,
+get_startvals <- function(prior_phi, prior_sigma, intercept, trend, season = 0,
                                              data = NULL, nobs = nrow(data)){
   if(!inherits(prior_phi, "bayesianVARs_prior_phi")){
     stop("Argument 'prior_phi' must be of class 'bayesianVARs_prior_phi'. Please use helper function 'specify_prior_phi()'!")
@@ -2573,13 +2573,17 @@ get_startvals <- function(prior_phi, prior_sigma, intercept,
   startvals <- new_startvals()
   
   intercept <- intercept > 0
+  trend <- trend > 0
+  if(season>0){
+    season <- season - intercept 
+  }
   phi_prior <- prior_phi[["prior_phi_cpp"]][["prior"]]
   p <- prior_phi[["general_settings"]][["lags"]]
   M <- prior_phi[["general_settings"]][["M"]]
   K <- p*M
   n <- p*M^2
   n_groups <- length(prior_phi[["prior_phi_cpp"]][["groups"]])
-  PHI_start <- matrix(1e-10, p*M+intercept, M)
+  PHI_start <- matrix(1e-10, p*M+intercept+trend+season, M)
   # diag(PHI_start) <- 0.5
   startvals[["phi"]][["PHI"]] <- PHI_start
   # if DL | GT

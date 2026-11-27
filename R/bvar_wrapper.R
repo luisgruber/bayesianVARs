@@ -186,6 +186,9 @@ bvar <- function(data,
                  burnin=1000L,
                  thin = 1L,
                  prior_intercept = 10,
+                 prior_trend = FALSE,
+                 season = NULL,
+                 prior_season = FALSE,
                  prior_phi = specify_prior_phi(data = data, lags = lags, prior = "HS"),
                  prior_sigma = specify_prior_sigma(data = data, type = "factor", quiet = TRUE),
                  sv_keep = "last",
@@ -193,7 +196,12 @@ bvar <- function(data,
                  abs_floor = 1e-100,
                  quiet=FALSE,
                  startvals = get_startvals(prior_phi, prior_sigma, 
-                                           prior_intercept, data)
+                                           prior_intercept, 
+                                           prior_trend,
+                                           ifelse(!is.null(season) & 
+                                                    is.numeric(prior_season), 
+                                                  season, 0),
+                                           data)
                       ){
 
 
@@ -236,10 +244,110 @@ bvar <- function(data,
   if(lags > 0L){
     colnames(X) <- paste0(colnames(Y_tmp), ".l", sort(rep(1:lags,M)))
   }
-  if(is.numeric(prior_intercept)){
-    X <- cbind(X,1)
-    colnames(X)[ncol(X)] <- c("intercept")
+  
+  if(is.logical(prior_intercept)){
+    if(any(prior_intercept == TRUE)){
+      stop(paste0("Argument 'prior_intercept' must be one of 'FALSE', a single numeric greater than 0, or a vector of length M."))
+    }
+    intercept <- FALSE
+    priorIntercept <- vector("numeric")
+  }else{
+    if(any(prior_intercept<0)){
+      stop("'prior_intercept' can be either 'FALSE' or must be strictly positive!")
+    }
+    # prior_intercept <- prior_intercept^2 # transform to variances
+    priorIntercept <- prior_intercept^2 # cpp expects variances
+    if(length(prior_intercept)==1L){
+      priorIntercept <- rep(priorIntercept, M)
+    }else if(length(prior_intercept)==M){
+      priorIntercept <- priorIntercept
+    }else{
+      stop(paste0("Argument 'prior_intercept' must be one of 'FALSE', a single numeric greater than 0, or a vector of length ", M, "."))
+    }
+    
+    intercept <- TRUE
   }
+  
+  if(is.numeric(prior_intercept)){
+    if(any(prior_intercept>0)){
+      X <- cbind(X,1)
+      colnames(X)[ncol(X)] <- c("intercept")
+    }
+  }
+  
+  if(is.logical(prior_trend)){
+    if(any(prior_trend == TRUE)){
+      stop(paste0("Argument 'prior_trend' must be one of 'FALSE', a single numeric greater than 0, or a vector of length M."))
+    }
+    trend <- FALSE
+    priorTrend <- vector("numeric")
+  }else{
+    if(any(prior_trend<0)){
+      stop("'prior_trend' can be either 'FALSE' or must be strictly positive!")
+    }
+    # prior_intercept <- prior_intercept^2 # transform to variances
+    priorTrend <- prior_trend^2 # cpp expects variances
+    if(length(prior_trend)==1L){
+      priorTrend <- rep(priorTrend, M)
+    }else if(length(prior_trend)==M){
+      priorTrend <- priorTrend
+    }else{
+      stop(paste0("Argument 'prior_trend' must be one of 'FALSE', a single numeric greater than 0, or a vector of length ", M, "."))
+    }
+    
+    trend <- TRUE
+  }
+  
+  if(is.numeric(prior_trend)){
+    X <- cbind(X,(lags+1):Traw)
+    colnames(X)[ncol(X)] <- c("trend")
+  }
+  
+  if(is.logical(prior_season)){
+    if(any(prior_season == TRUE)){
+      stop(paste0("Argument 'prior_season' must be one of 'FALSE', a single numeric greater than 0, or a vector of length M."))
+    }
+    isSeason <- FALSE
+    priorSeason <- matrix(0, 1L, 1L)
+    season <- 0L
+  }else{
+    if(any(prior_season<0)){
+      stop("'prior_season' can be either 'FALSE' or must be strictly positive!")
+    }
+    if(is.null(season)){
+      stop("'prior_season' specified, but no 'season' supplied!")
+    } else {
+      if(length(season)!=1) {
+        stop("'if(!is.null(season)', 'season' must be a single integer!")
+      }
+      season <- as.integer(season)
+      if(season<1L) {
+        stop("if specified, 'season' must be greater equal than 1.")
+      }
+      dummies <- diag(season)
+      dummies <- dummies[rep_len(1:season, nrow(X)),,drop=FALSE]
+      if(intercept){
+        dummies <- dummies[,-season, drop=FALSE]
+      }
+      if(ncol(dummies)>=1L){
+        colnames(dummies) <- paste0("s", 1:ncol(dummies))  
+      }
+      X <- cbind(X, dummies)
+    }
+    priorSeason <- prior_season^2 # cpp expects variances
+    if(length(prior_season)==1L){
+      priorSeason <- matrix(priorSeason, season - intercept, M)
+    }else if(is.matrix(prior_season)){
+      if(dim(prior_season) != c(as.integer(season - intercept), M)) {
+        stop("'prior_season' has wrong dimensions!")
+      }
+      priorSeason <- prior_season
+    }else{
+      stop(paste0("Argument 'prior_season' must be one of 'FALSE', a single numeric greater than 0, or a matrix of dim c(", season-intercept,",", M, ")."))
+    }
+    isSeason <- TRUE
+  }
+  
   Y <- if(lags > 0L) Y_tmp[-c(1:lags), ] else Y_tmp
 
   Tobs <- Traw - lags
@@ -285,33 +393,34 @@ bvar <- function(data,
 
 # prior_intercept ---------------------------------------------------------
 
-  if(is.logical(prior_intercept)){
-    if(any(prior_intercept == TRUE)){
-      stop(paste0("Argument 'prior_intercept' must be one of 'FALSE', a single numeric greater than 0, or a vector of length M."))
-    }
-    intercept <- FALSE
-    priorIntercept <- vector("numeric")
-  }else{
-    # prior_intercept <- prior_intercept^2 # transform to variances
-    priorIntercept <- prior_intercept^2 # cpp expects variances
-    if(length(prior_intercept)==1L){
-      priorIntercept <- rep(priorIntercept, M)
-    }else if(length(prior_intercept)==M){
-      priorIntercept <- priorIntercept
-    }else{
-      stop(paste0("Argument 'prior_intercept' must be one of 'FALSE', a single numeric greater than 0, or a vector of length ", M, "."))
-    }
-
-    intercept <- TRUE
-  }
-  PHI0 <- matrix(0, K+intercept, M) # prior mean of intercept is 0
+  # if(is.logical(prior_intercept)){
+  #   if(any(prior_intercept == TRUE)){
+  #     stop(paste0("Argument 'prior_intercept' must be one of 'FALSE', a single numeric greater than 0, or a vector of length M."))
+  #   }
+  #   intercept <- FALSE
+  #   priorIntercept <- vector("numeric")
+  # }else{
+  #   # prior_intercept <- prior_intercept^2 # transform to variances
+  #   priorIntercept <- prior_intercept^2 # cpp expects variances
+  #   if(length(prior_intercept)==1L){
+  #     priorIntercept <- rep(priorIntercept, M)
+  #   }else if(length(prior_intercept)==M){
+  #     priorIntercept <- priorIntercept
+  #   }else{
+  #     stop(paste0("Argument 'prior_intercept' must be one of 'FALSE', a single numeric greater than 0, or a vector of length ", M, "."))
+  #   }
+  # 
+  #   intercept <- TRUE
+  # }
+  PHI0 <- matrix(0, K+intercept+trend+isSeason*(season-intercept), M) # prior mean of intercept is 0
   if(lags>0L){
     PHI0[1:K,] <- prior_phi[["general_settings"]][["PHI0"]] 
   }
-
+# return(list(intercept=intercept, trend=trend, isSeason = isSeason, priorIntercept = priorIntercept,
+#             priorTrend = priorTrend, priorSeason = priorSeason, season = season, PHI0 = PHI0))
 
 # prior_phi adjustments for empirical priors ------------------------------
-  
+
   #? move computations (in case of SSVS_semiautomatic) to specify_prior_phi(): no, because specify_prior_phi() is independent of prior_intercept
   if(prior_phi[["prior_phi_cpp"]][["prior"]] == "SSVS" & prior_phi[["general_settings"]][["SSVS_semiautomatic"]]){
     # Note: if startvals are provided and if(!prior_phi[["general_settings"]][["SSVS_semiautomatic"]]) then
@@ -322,7 +431,7 @@ bvar <- function(data,
     # N(0, 10^3) on PHI, and invWish(I, M+2) on Sigma
     XX <- crossprod(X)
     if((K+intercept) > 0L){
-      V_post_flat <- chol2inv(chol(diag(1/rep(10^3, (K+intercept)), nrow = K+intercept) + XX)) 
+      V_post_flat <- chol2inv(chol(diag(1/rep(10^3, (K+intercept)), nrow = K+intercept) + XX))
     }
     PHI_flat <- if((K+intercept) > 0L) {
       V_post_flat %*% (diag(1/rep(10^3, (K+intercept)), nrow = K+intercept)%*%PHI0 + crossprod(X,Y))
@@ -332,7 +441,7 @@ bvar <- function(data,
     S_post <- diag(M) + crossprod(Y - X%*%PHI_flat) + crossprod((PHI_flat - PHI0),
       diag(1/rep(10^3, (K+intercept)), nrow = K+intercept) )%*% (PHI_flat - PHI0)
     Sigma_flat <- (S_post)/(M +2 + Tobs - M - 1)
-    
+
     # standard errors of flat phi posterior estimates, except those of intercept
     sigma_phi <- matrix(sqrt( rep(diag(Sigma_flat), each = K) * rep(diag(V_post_flat[1:K, 1:K]), M)), K, M)
     if(length(sigma_phi)!=lags*M^2){
@@ -351,7 +460,7 @@ bvar <- function(data,
   }
 
   if(!quiet){
-    cat("Calling MCMC sampler for a ", prior_sigma[["prior_sigma_cpp"]][["type"]], 
+    cat("Calling MCMC sampler for a ", prior_sigma[["prior_sigma_cpp"]][["type"]],
         "-VAR(",lags,") for ",M, " series of length ", Traw, ".\n", sep = "")
     flush.console()
   }
@@ -367,6 +476,11 @@ bvar <- function(data,
                                        sv_keep,
                                        intercept,
                                        priorIntercept,
+                                       trend,
+                                       priorTrend,
+                                       isSeason,
+                                       season,
+                                       priorSeason,
                                        PHI0,
                                        prior_phi[["prior_phi_cpp"]],
                                        prior_sigma[["prior_sigma_cpp"]],
@@ -375,11 +489,11 @@ bvar <- function(data,
                                        expert_huge,
                                        abs_floor
   ))
-  
+
   res[["bench"]] <- bench
   dimnames(res[["PHI"]])[1] <- list(colnames(X))
   dimnames(res[["PHI"]])[2] <- list(colnames(Y))
-  
+
   res[["fac"]] <- aperm(res[["fac"]], c(2,1,3))
   res[["Y"]] <- Y
   res[["X"]] <- X
@@ -389,6 +503,8 @@ bvar <- function(data,
   res[["config"]] <- list(draws = draws, burnin = burnin, thin = thin,
                           sv_keep = sv_keep, prior_phi = prior_phi,
                           prior_sigma = prior_sigma, prior_intercept = prior_intercept,
+                          prior_trend = prior_trend, season = season, 
+                          prior_season = prior_season,
                           lags = lags, expert_huge = expert_huge, abs_floor = abs_floor)
   class(res[["PHI"]]) <- c("bayesianVARs_coef", "bayesianVARs_draws")
   class(res[["U"]]) <- "bayesianVARs_draws"
@@ -449,13 +565,17 @@ update_bvar <- function(object, draws = 1000L, quiet = FALSE) {
   p <- object[["config"]][["lags"]]
   thin <- object[["config"]][["thin"]]
   prior_intercept <- object[["config"]][["prior_intercept"]]
+  prior_trend <- object[["config"]][["prior_trend"]]
+  season <- object[["config"]][["season"]]
+  prior_season <- object[["config"]][["prior_season"]]
   prior_phi <- object[["config"]][["prior_phi"]]
   prior_sigma <- object[["config"]][["prior_sigma"]]
   sv_keep <- object[["config"]][["sv_keep"]]
   expert_huge <- object[["config"]][["expert_huge"]]
   abs_floor <- object[["config"]][["abs_floor"]]
   res <- bvar(data = data, lags = p, draws = draws, burnin = 0L, thin = thin,
-              prior_intercept = prior_intercept, prior_phi = prior_phi,
+              prior_intercept = prior_intercept, prior_trend = prior_trend,
+              season = season, prior_season = prior_season, prior_phi = prior_phi,
               prior_sigma = prior_sigma, sv_keep = sv_keep, expert_huge = expert_huge,
               abs_floor = abs_floor, quiet = quiet, startvals = object[["lastdraw"]])
   res

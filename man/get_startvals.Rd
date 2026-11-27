@@ -8,6 +8,8 @@ get_startvals(
   prior_phi,
   prior_sigma,
   intercept,
+  trend,
+  season = 0,
   data = NULL,
   nobs = nrow(data)
 )

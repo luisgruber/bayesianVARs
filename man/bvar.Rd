@@ -11,13 +11,17 @@ bvar(
   burnin = 1000L,
   thin = 1L,
   prior_intercept = 10,
+  prior_trend = FALSE,
+  season = NULL,
+  prior_season = FALSE,
   prior_phi = specify_prior_phi(data = data, lags = lags, prior = "HS"),
   prior_sigma = specify_prior_sigma(data = data, type = "factor", quiet = TRUE),
   sv_keep = "last",
   expert_huge = FALSE,
   abs_floor = 1e-100,
   quiet = FALSE,
-  startvals = get_startvals(prior_phi, prior_sigma, prior_intercept, data)
+  startvals = get_startvals(prior_phi, prior_sigma, prior_intercept, prior_trend,
+    ifelse(!is.null(season) & is.numeric(prior_season), season, 0), data)
 )
 }
 \arguments{

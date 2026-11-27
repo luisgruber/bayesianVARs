@@ -12,8 +12,8 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // bvar_cpp
-List bvar_cpp(const arma::mat& Y, const arma::mat& X, const int& M, const int& T, const int& K, const int& draws, const int& burnin, const int& thin, const std::string& tvp_keep, const bool& intercept, const arma::rowvec& priorIntercept, arma::mat& PHI_priormean, const List priorPHI_in, const List priorSigma_in, const List Rstartvals_in, const bool& progressbar, const bool& huge, const double& abs_floor);
-RcppExport SEXP _bayesianVARs_bvar_cpp(SEXP YSEXP, SEXP XSEXP, SEXP MSEXP, SEXP TSEXP, SEXP KSEXP, SEXP drawsSEXP, SEXP burninSEXP, SEXP thinSEXP, SEXP tvp_keepSEXP, SEXP interceptSEXP, SEXP priorInterceptSEXP, SEXP PHI_priormeanSEXP, SEXP priorPHI_inSEXP, SEXP priorSigma_inSEXP, SEXP Rstartvals_inSEXP, SEXP progressbarSEXP, SEXP hugeSEXP, SEXP abs_floorSEXP) {
+List bvar_cpp(const arma::mat& Y, const arma::mat& X, const int& M, const int& T, const int& K, const int& draws, const int& burnin, const int& thin, const std::string& tvp_keep, const bool& intercept, const arma::rowvec& priorIntercept, const bool& trend, const arma::rowvec& priorTrend, const bool& isSeason, const int& season, const arma::mat& priorSeason, arma::mat& PHI_priormean, const List priorPHI_in, const List priorSigma_in, const List Rstartvals_in, const bool& progressbar, const bool& huge, const double& abs_floor);
+RcppExport SEXP _bayesianVARs_bvar_cpp(SEXP YSEXP, SEXP XSEXP, SEXP MSEXP, SEXP TSEXP, SEXP KSEXP, SEXP drawsSEXP, SEXP burninSEXP, SEXP thinSEXP, SEXP tvp_keepSEXP, SEXP interceptSEXP, SEXP priorInterceptSEXP, SEXP trendSEXP, SEXP priorTrendSEXP, SEXP isSeasonSEXP, SEXP seasonSEXP, SEXP priorSeasonSEXP, SEXP PHI_priormeanSEXP, SEXP priorPHI_inSEXP, SEXP priorSigma_inSEXP, SEXP Rstartvals_inSEXP, SEXP progressbarSEXP, SEXP hugeSEXP, SEXP abs_floorSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -28,6 +28,11 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const std::string& >::type tvp_keep(tvp_keepSEXP);
     Rcpp::traits::input_parameter< const bool& >::type intercept(interceptSEXP);
     Rcpp::traits::input_parameter< const arma::rowvec& >::type priorIntercept(priorInterceptSEXP);
+    Rcpp::traits::input_parameter< const bool& >::type trend(trendSEXP);
+    Rcpp::traits::input_parameter< const arma::rowvec& >::type priorTrend(priorTrendSEXP);
+    Rcpp::traits::input_parameter< const bool& >::type isSeason(isSeasonSEXP);
+    Rcpp::traits::input_parameter< const int& >::type season(seasonSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type priorSeason(priorSeasonSEXP);
     Rcpp::traits::input_parameter< arma::mat& >::type PHI_priormean(PHI_priormeanSEXP);
     Rcpp::traits::input_parameter< const List >::type priorPHI_in(priorPHI_inSEXP);
     Rcpp::traits::input_parameter< const List >::type priorSigma_in(priorSigma_inSEXP);
@@ -35,7 +40,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const bool& >::type progressbar(progressbarSEXP);
     Rcpp::traits::input_parameter< const bool& >::type huge(hugeSEXP);
     Rcpp::traits::input_parameter< const double& >::type abs_floor(abs_floorSEXP);
-    rcpp_result_gen = Rcpp::wrap(bvar_cpp(Y, X, M, T, K, draws, burnin, thin, tvp_keep, intercept, priorIntercept, PHI_priormean, priorPHI_in, priorSigma_in, Rstartvals_in, progressbar, huge, abs_floor));
+    rcpp_result_gen = Rcpp::wrap(bvar_cpp(Y, X, M, T, K, draws, burnin, thin, tvp_keep, intercept, priorIntercept, trend, priorTrend, isSeason, season, priorSeason, PHI_priormean, priorPHI_in, priorSigma_in, Rstartvals_in, progressbar, huge, abs_floor));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -236,7 +241,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_bayesianVARs_bvar_cpp", (DL_FUNC) &_bayesianVARs_bvar_cpp, 18},
+    {"_bayesianVARs_bvar_cpp", (DL_FUNC) &_bayesianVARs_bvar_cpp, 23},
     {"_bayesianVARs_my_gig", (DL_FUNC) &_bayesianVARs_my_gig, 4},
     {"_bayesianVARs_compute_parameter_transformations", (DL_FUNC) &_bayesianVARs_compute_parameter_transformations, 5},
     {"_bayesianVARs_find_rotation_cpp", (DL_FUNC) &_bayesianVARs_find_rotation_cpp, 5},
