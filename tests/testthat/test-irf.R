@@ -16,6 +16,24 @@ restrictions_facload <- rbind(
 	c(NA,NA)
 )
 
+check_restrictions <- function(x, restrictions) {
+  expect_shape(x, nrow=nrow(restrictions))
+  expect_shape(x, ncol=ncol(restrictions))
+  zeros <- rep(0, dim(x)[3])
+  for (i in seq_len(nrow(restrictions)))
+  for (j in seq_len(ncol(restrictions))) {
+    if (is.na(restrictions[i,j])) {
+      # no check
+    }
+    else if (restrictions[i,j] == 0) {
+      expect_equal(x[i,j,], zeros)
+    }
+    else if (restrictions[i,j] == 1) {
+      expect_gte(min(x[i,j,]), 0.0)
+    }
+  }
+}
+
 choices_sigma_type <- list(
 	cholesky = list(
 		prior=specify_prior_sigma(M=ncol(train_data), type="cholesky", cholesky_heteroscedastic=FALSE),
@@ -24,18 +42,7 @@ choices_sigma_type <- list(
   		restrictions_facload = NULL,
   		test_restrictions = function(result) {
   			B0 <- extractB0(result)
-  			zeros <- rep(0, dim(B0)[3])
-  			for (i in seq_len(nrow(restrictions_B0))) for (j in seq_len(ncol(restrictions_B0))) {
-  				if (is.na(restrictions_B0[i,j])) {
-  					# no check
-  				}
-  				else if (restrictions_B0[i,j] == 0) {
-  					expect_equal(B0[i,j,], zeros)
-  				}
-  				else if (restrictions_B0[i,j] == 1) {
-					expect_gte(min(B0[i,j,]), -testthat_tolerance())
-  				}
-  			}
+  			check_restrictions(B0, restrictions_B0)
   		}
 	),
 	factor = list(
@@ -45,18 +52,7 @@ choices_sigma_type <- list(
   		restrictions_facload = restrictions_facload,
   		test_restrictions = function(result) {
   			facload <- result[,,1,]
-  			zeros <- rep(0, dim(facload)[3])
-  			for (i in seq_len(nrow(restrictions_facload))) for (j in seq_len(ncol(restrictions_facload))) {
-  				if (is.na(restrictions_facload[i,j])) {
-  					# no check
-  				}
-  				else if (restrictions_facload[i,j] == 0) {
-  					expect_equal(facload[i,j,], zeros)
-  				}
-  				else if (restrictions_facload[i,j] == 1) {
-					expect_gte(min(facload[i,j,]), -testthat_tolerance())
-  				}
-  			}
+  			check_restrictions(facload, restrictions_facload)
   		}
 	)
 )
