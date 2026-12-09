@@ -11,13 +11,17 @@ bvar(
   burnin = 1000L,
   thin = 1L,
   prior_intercept = 10,
+  prior_trend = FALSE,
+  season = NULL,
+  prior_season = FALSE,
   prior_phi = specify_prior_phi(data = data, lags = lags, prior = "HS"),
   prior_sigma = specify_prior_sigma(data = data, type = "factor", quiet = TRUE),
   sv_keep = "last",
   expert_huge = FALSE,
   abs_floor = 1e-100,
   quiet = FALSE,
-  startvals = get_startvals(prior_phi, prior_sigma, prior_intercept, data)
+  startvals = get_startvals(prior_phi, prior_sigma, prior_intercept, prior_trend,
+    ifelse(!is.null(season) & is.numeric(prior_season), season, 0), data)
 )
 }
 \arguments{
@@ -40,6 +44,20 @@ term (intercept) will be included. Or a numeric vector of length \eqn{M}
 indicating the (fixed) prior standard deviations on the constant term. A
 single number will be recycled accordingly. Default is
 \code{prior_intercept=10}.}
+
+\item{prior_trend}{Either \code{prior_trend=FALSE} and no trend term will be
+included. Or a numeric vector of length \eqn{M} indicating the (fixed) prior
+standard deviations on the trend term. A single number will be recycled
+accordingly. Default is \code{prior_trend=FALSE}.}
+
+\item{season}{single integer greater than 1 indicating the frequency when
+seasonal dummy variables are included .}
+
+\item{prior_season}{Either \code{prior_season=FALSE} and no seasonal dummy
+variables will be included. Or a matrix of dimension
+\code{c(season-prior_intercept>0,M)} indicating the (fixed) prior standard
+deviations on the seasonal terms. A single number will be recycled
+accordingly. Default is \code{prior_season=FALSE}.}
 
 \item{prior_phi}{\code{bayesianVARs_prior_phi} object specifying prior for the
 reduced form VAR coefficients. Best use constructor

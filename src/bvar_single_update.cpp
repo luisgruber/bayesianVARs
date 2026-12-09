@@ -18,6 +18,8 @@ void single_bvar(arma::mat& PHI, arma::mat& PHI_priorvariance, arma::vec& a,
                  const arma::imat& i_mat, const Rcpp::IntegerVector groups, 
                  const arma::mat& PHI_priormean, const std::string priorPHI,
                  const bool isIntercept, const arma::rowvec& priorIntercept,
+                 const bool isTrend, const arma::rowvec& priorTrend,
+                 const bool isSeason, const int season, const arma::mat& priorSeason,
                  const bool a_hyper, const bool DL_plus, const arma::vec& b, 
                  const arma::vec& a_vec, const arma::vec& a_weight, 
                  const arma::vec& norm_consts, const arma::vec& c_vec, 
@@ -72,12 +74,24 @@ void single_bvar(arma::mat& PHI, arma::mat& PHI_priorvariance, arma::vec& a,
   }
   
   //----1) Draw PHI (reduced form VAR coefficients)
-  arma::mat coef_priorvariance(K+isIntercept, M);
+  int Kplus = K;
+  Kplus += isIntercept;
+  Kplus += isTrend;
+  if(isSeason) {
+    Kplus += (season-isIntercept);
+  }
+  arma::mat coef_priorvariance(Kplus, M);
   coef_priorvariance.head_rows(K) = PHI_priorvariance;
   if(isIntercept) {
     coef_priorvariance.row(K) = priorIntercept; // priorIntercept must be a rowvec!
   }
-  if(K>0){
+  if(isTrend) {
+    coef_priorvariance.row(K+isIntercept) = priorTrend;
+  }
+  if(isSeason) {
+    coef_priorvariance.tail_rows(season- isIntercept) = priorSeason;
+  }
+  if(K>0 || isTrend || isIntercept || isSeason){
     try{
       sample_PHI(PHI, PHI_priormean, Y, X, coef_priorvariance, abs_floor, 
                  stable, stable_lim, sigma_type, logvar, 

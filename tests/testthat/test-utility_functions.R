@@ -544,46 +544,61 @@ test_that("predict.bayesianVARs_bvar (plus print, summary)", {
   stable_lim <- c(1, 0.99)
   simulate_predictive <- c(FALSE, TRUE)
   LPL <- c(FALSE, TRUE)
+  const <- c(FALSE, TRUE)
+  trend <- c(FALSE, TRUE)
+  seas <- c(FALSE, TRUE)
   
   for(et in error_type){
-    ps <- specify_prior_sigma(train, type = et, quiet = TRUE)
-    mod_train <- bvar(train, draws = draws, burnin = 0L, prior_sigma = ps,
-                      quiet = TRUE)
-    nsd <- rep(as.integer(NA), length(stable_lim))
-    names(nsd) <- as.character(stable_lim)
-    for(sl in seq_along(stable_lim)){
-      # somehow we have to get number of stable draws for later
-      mod_train_stable <- stable_bvar(mod_train, lim = stable_lim[sl], quiet = TRUE)
-      nsd[sl] <- dim(mod_train_stable[["PHI"]])[3]
-    }
-    
-    for(h in ahead){
-      for(e in each){
-        for(s in stable){
-          for(sp in simulate_predictive){
-            for(l in LPL){
-              if(l | sp){
-                stable_lim_use <- if(s) stable_lim else 1
-                for(sl in stable_lim_use){
-                  thepred <- predict(mod_train, ahead = h, e, stable = s, stable_lim = sl,
-                                     simulate_predictive = sp, LPL = l, Y_obs = test[h,],
-                                     LPL_VoI = c(1L,3L), quiet = TRUE)
-                  expect_s3_class(thepred, "bayesianVARs_predict")
-                  expect_invisible(print(thepred))
-                  thepred_summary <- summary(thepred)
-                  expect_s3_class(thepred_summary, "summary.bayesianVARs_predict")
-                  expect_invisible(print(thepred_summary))
-                  n_stable_draws <- if(s) nsd[as.character(sl)] else draws
-                  if(l){
-                    expect_equal(length(thepred[["LPL"]]), length(h))
-                    expect_equal(dim(thepred[["LPL_draws"]]), c(length(h), as.integer(n_stable_draws*e)))
-                  }else{
-                    expect_equal(length(thepred[["LPL"]]), 0L)
-                  }
-                  if(sp){
-                    expect_equal(dim(thepred[["predictions"]]), c(length(h), ncol(train), as.integer(n_stable_draws*e)))
-                  }else{
-                    expect_equal(dim(thepred[["predictions"]]), c(0L,0L,0L))
+    for(intercept in const) {
+      for(tre in trend) {
+        for(sea in seas) {
+          season <- if(!sea) NULL else 3L
+          prior_season <- if(!sea) FALSE else 10
+          prior_trend <- if(!tre) tre else 10
+          prior_intercept <- if(!intercept) intercept else 10
+          ps <- specify_prior_sigma(train, type = et, quiet = TRUE)
+          mod_train <- bvar(train, draws = draws, burnin = 0L, prior_sigma = ps,
+                            quiet = TRUE, prior_intercept = prior_intercept,
+                            prior_trend = prior_trend, season = season,
+                            prior_season = prior_season)
+          nsd <- rep(as.integer(NA), length(stable_lim))
+          names(nsd) <- as.character(stable_lim)
+          for(sl in seq_along(stable_lim)){
+            # somehow we have to get number of stable draws for later
+            mod_train_stable <- stable_bvar(mod_train, lim = stable_lim[sl], quiet = TRUE)
+            nsd[sl] <- dim(mod_train_stable[["PHI"]])[3]
+          }
+          
+          for(h in ahead){
+            for(e in each){
+              for(s in stable){
+                for(sp in simulate_predictive){
+                  for(l in LPL){
+                    if(l | sp){
+                      stable_lim_use <- if(s) stable_lim else 1
+                      for(sl in stable_lim_use){
+                        thepred <- predict(mod_train, ahead = h, e, stable = s, stable_lim = sl,
+                                           simulate_predictive = sp, LPL = l, Y_obs = test[h,],
+                                           LPL_VoI = c(1L,3L), quiet = TRUE)
+                        expect_s3_class(thepred, "bayesianVARs_predict")
+                        expect_invisible(print(thepred))
+                        thepred_summary <- summary(thepred)
+                        expect_s3_class(thepred_summary, "summary.bayesianVARs_predict")
+                        expect_invisible(print(thepred_summary))
+                        n_stable_draws <- if(s) nsd[as.character(sl)] else draws
+                        if(l){
+                          expect_equal(length(thepred[["LPL"]]), length(h))
+                          expect_equal(dim(thepred[["LPL_draws"]]), c(length(h), as.integer(n_stable_draws*e)))
+                        }else{
+                          expect_equal(length(thepred[["LPL"]]), 0L)
+                        }
+                        if(sp){
+                          expect_equal(dim(thepred[["predictions"]]), c(length(h), ncol(train), as.integer(n_stable_draws*e)))
+                        }else{
+                          expect_equal(dim(thepred[["predictions"]]), c(0L,0L,0L))
+                        }
+                      }
+                    }
                   }
                 }
               }
