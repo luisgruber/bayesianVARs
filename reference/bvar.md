@@ -13,13 +13,17 @@ bvar(
   burnin = 1000L,
   thin = 1L,
   prior_intercept = 10,
+  prior_trend = FALSE,
+  season = NULL,
+  prior_season = FALSE,
   prior_phi = specify_prior_phi(data = data, lags = lags, prior = "HS"),
   prior_sigma = specify_prior_sigma(data = data, type = "factor", quiet = TRUE),
   sv_keep = "last",
   expert_huge = FALSE,
   abs_floor = 1e-100,
   quiet = FALSE,
-  startvals = get_startvals(prior_phi, prior_sigma, prior_intercept, data)
+  startvals = get_startvals(prior_phi, prior_sigma, prior_intercept, prior_trend,
+    ifelse(!is.null(season) & is.numeric(prior_season), season, 0), data)
 )
 ```
 
@@ -54,6 +58,26 @@ bvar(
   be included. Or a numeric vector of length \\M\\ indicating the
   (fixed) prior standard deviations on the constant term. A single
   number will be recycled accordingly. Default is `prior_intercept=10`.
+
+- prior_trend:
+
+  Either `prior_trend=FALSE` and no trend term will be included. Or a
+  numeric vector of length \\M\\ indicating the (fixed) prior standard
+  deviations on the trend term. A single number will be recycled
+  accordingly. Default is `prior_trend=FALSE`.
+
+- season:
+
+  single integer greater than 1 indicating the frequency when seasonal
+  dummy variables are included .
+
+- prior_season:
+
+  Either `prior_season=FALSE` and no seasonal dummy variables will be
+  included. Or a matrix of dimension `c(season-prior_intercept>0,M)`
+  indicating the (fixed) prior standard deviations on the seasonal
+  terms. A single number will be recycled accordingly. Default is
+  `prior_season=FALSE`.
 
 - prior_phi:
 
@@ -300,27 +324,27 @@ summary(mod)
 #> 
 #> Posterior median of reduced-form coefficients:
 #>              GDPC1 CPIAUCSL FEDFUNDS
-#> GDPC1.l1     0.241    0.008    0.019
-#> CPIAUCSL.l1 -0.037    0.616   -0.003
-#> FEDFUNDS.l1  0.009    0.038    1.001
-#> intercept    0.006    0.001    0.000
+#> GDPC1.l1     0.253    0.009    0.029
+#> CPIAUCSL.l1 -0.103    0.610   -0.001
+#> FEDFUNDS.l1  0.022    0.038    1.000
+#> intercept    0.005    0.001    0.000
 #> 
 #> Posterior interquartile range of of reduced-form coefficients:
 #>             GDPC1 CPIAUCSL FEDFUNDS
-#> GDPC1.l1    0.097    0.031    0.025
-#> CPIAUCSL.l1 0.094    0.092    0.015
-#> FEDFUNDS.l1 0.016    0.013    0.007
-#> intercept   0.001    0.001    0.000
+#> GDPC1.l1    0.035    0.030    0.026
+#> CPIAUCSL.l1 0.057    0.091    0.014
+#> FEDFUNDS.l1 0.006    0.014    0.007
+#> intercept   0.000    0.001    0.000
 #> 
 #> Posterior median of factor loadings:
 #>          factor1
-#> GDPC1          0
-#> CPIAUCSL       0
-#> FEDFUNDS       0
+#> GDPC1      0.006
+#> CPIAUCSL   0.000
+#> FEDFUNDS   0.000
 #> 
 #> Posterior interquartile range of factor loadings:
 #>          factor1
-#> GDPC1      0.002
+#> GDPC1      0.001
 #> CPIAUCSL   0.000
 #> FEDFUNDS   0.000
 ```

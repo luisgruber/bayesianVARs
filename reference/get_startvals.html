@@ -57,6 +57,8 @@ object accordingly.</p>
 <span>  <span class="va">prior_phi</span>,</span>
 <span>  <span class="va">prior_sigma</span>,</span>
 <span>  <span class="va">intercept</span>,</span>
+<span>  <span class="va">trend</span>,</span>
+<span>  season <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  nobs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -82,6 +84,17 @@ object accordingly.</p>
 interpreted as <code>FALSE</code> and a positive non-zero value as <code>TRUE</code>.</p></dd>
 
 
+<dt id="arg-trend">trend<a class="anchor" aria-label="anchor" href="#arg-trend"></a></dt>
+<dd><p>single logical or numeric indicating whether a trend term will
+be included. In case of numeric input, a value of 0 is interpreted as
+<code>FALSE</code> and a positive non-zero value as <code>TRUE</code>.</p></dd>
+
+
+<dt id="arg-season">season<a class="anchor" aria-label="anchor" href="#arg-season"></a></dt>
+<dd><p>single integer indicating the frequency if seasonal dummy
+variables are included.</p></dd>
+
+
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>Optional. Data matrix.</p></dd>
 
@@ -105,9 +118,10 @@ interpreted as <code>FALSE</code> and a positive non-zero value as <code>TRUE</c
 <span class="r-in"><span><span class="va">prior_sigma</span> <span class="op">&lt;-</span> <span class="fu"><a href="specify_prior_sigma.html">specify_prior_sigma</a></span><span class="op">(</span><span class="va">data</span>, quiet <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Get starting values</span></span></span>
-<span class="r-in"><span><span class="va">startvals</span> <span class="op">&lt;-</span> <span class="fu">get_startvals</span><span class="op">(</span><span class="va">prior_phi</span>, <span class="va">prior_sigma</span>, intercept <span class="op">=</span> <span class="fl">10</span>, data <span class="op">=</span> <span class="va">data</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">startvals</span> <span class="op">&lt;-</span> <span class="fu">get_startvals</span><span class="op">(</span><span class="va">prior_phi</span>, <span class="va">prior_sigma</span>, intercept <span class="op">=</span> <span class="fl">10</span>, </span></span>
+<span class="r-in"><span>                           trend <span class="op">=</span> <span class="cn">FALSE</span>, season <span class="op">=</span> <span class="cn">FALSE</span>, data <span class="op">=</span> <span class="va">data</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># Estimate a model</span></span></span>
-<span class="r-in"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="bvar.html">bvar</a></span><span class="op">(</span><span class="va">data</span>, lags <span class="op">=</span> <span class="fl">1L</span>, prior_intercept <span class="op">=</span> <span class="fl">10</span>, draws <span class="op">=</span> <span class="fl">10L</span>, burnin <span class="op">=</span> <span class="fl">0L</span>, </span></span>
+<span class="r-in"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="bvar.html">bvar</a></span><span class="op">(</span><span class="va">data</span>, lags <span class="op">=</span> <span class="fl">1L</span>, prior_intercept <span class="op">=</span> <span class="fl">10</span>, draws <span class="op">=</span> <span class="fl">10L</span>, burnin <span class="op">=</span> <span class="fl">0L</span>,</span></span>
 <span class="r-in"><span>            startvals <span class="op">=</span> <span class="va">startvals</span>, quiet <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

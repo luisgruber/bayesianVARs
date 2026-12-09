@@ -39,8 +39,9 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="bayesianvars-development-version">bayesianVARs (development version)<a class="anchor" aria-label="anchor" href="#bayesianvars-development-version"></a></h2>
-<ul><li>new feature: <code><a href="../reference/update_bvar.html">update_bvar()</a></code> updates MCMC-chain from existing <code>bayesianVARs_bvar</code>-object.</li>
-<li>new feature: <code>specify_prior_phi(..., stable=TRUE)</code> samples from the posterior under a prior restricted to the ‘stable’ parameter space.</li>
+<ul><li>new feature: possibility of including trend and seasonal dummy variables in <code><a href="../reference/bvar.html">bvar()</a></code>.</li>
+<li>new feature: <code><a href="../reference/update_bvar.html">update_bvar()</a></code> updates MCMC-chain from existing <code>bayesianVARs_bvar</code>-object.</li>
+<li>new feature: <code>bvar(..., prior_phi)</code> with <code>prior_phi &lt;- specify_prior_phi(..., stable=TRUE)</code> samples from the posterior under a prior restricted to the ‘stable’ parameter space.</li>
 <li>new feature: possibility of estimating a VAR(0) (VAR with zero lags) and of specifying 0 factors for the factor error specification.</li>
 <li>improved robustness of sampling algorithms, especially the sampling from the full conditional multivariate normal posterior of the coefficients (smarter inversion of precision)
 <ul><li>for the rare case that the algorithm still fails, <code>bvar(..., abs_floor)</code> can be increased to prevent numerical issues if heave shrinkage is enforced.</li>

@@ -54,13 +54,17 @@ and latent variables and returns the posterior draws.</p>
 <span>  burnin <span class="op">=</span> <span class="fl">1000L</span>,</span>
 <span>  thin <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  prior_intercept <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  prior_trend <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  season <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  prior_season <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  prior_phi <span class="op">=</span> <span class="fu"><a href="specify_prior_phi.html">specify_prior_phi</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">data</span>, lags <span class="op">=</span> <span class="va">lags</span>, prior <span class="op">=</span> <span class="st">"HS"</span><span class="op">)</span>,</span>
 <span>  prior_sigma <span class="op">=</span> <span class="fu"><a href="specify_prior_sigma.html">specify_prior_sigma</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">data</span>, type <span class="op">=</span> <span class="st">"factor"</span>, quiet <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
 <span>  sv_keep <span class="op">=</span> <span class="st">"last"</span>,</span>
 <span>  expert_huge <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  abs_floor <span class="op">=</span> <span class="fl">1e-100</span>,</span>
 <span>  quiet <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  startvals <span class="op">=</span> <span class="fu"><a href="get_startvals.html">get_startvals</a></span><span class="op">(</span><span class="va">prior_phi</span>, <span class="va">prior_sigma</span>, <span class="va">prior_intercept</span>, <span class="va">data</span><span class="op">)</span></span>
+<span>  startvals <span class="op">=</span> <span class="fu"><a href="get_startvals.html">get_startvals</a></span><span class="op">(</span><span class="va">prior_phi</span>, <span class="va">prior_sigma</span>, <span class="va">prior_intercept</span>, <span class="va">prior_trend</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">season</span><span class="op">)</span> <span class="op">&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">is.numeric</a></span><span class="op">(</span><span class="va">prior_season</span><span class="op">)</span>, <span class="va">season</span>, <span class="fl">0</span><span class="op">)</span>, <span class="va">data</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -98,6 +102,26 @@ term (intercept) will be included. Or a numeric vector of length \(M\)
 indicating the (fixed) prior standard deviations on the constant term. A
 single number will be recycled accordingly. Default is
 <code>prior_intercept=10</code>.</p></dd>
+
+
+<dt id="arg-prior-trend">prior_trend<a class="anchor" aria-label="anchor" href="#arg-prior-trend"></a></dt>
+<dd><p>Either <code>prior_trend=FALSE</code> and no trend term will be
+included. Or a numeric vector of length \(M\) indicating the (fixed) prior
+standard deviations on the trend term. A single number will be recycled
+accordingly. Default is <code>prior_trend=FALSE</code>.</p></dd>
+
+
+<dt id="arg-season">season<a class="anchor" aria-label="anchor" href="#arg-season"></a></dt>
+<dd><p>single integer greater than 1 indicating the frequency when
+seasonal dummy variables are included .</p></dd>
+
+
+<dt id="arg-prior-season">prior_season<a class="anchor" aria-label="anchor" href="#arg-prior-season"></a></dt>
+<dd><p>Either <code>prior_season=FALSE</code> and no seasonal dummy
+variables will be included. Or a matrix of dimension
+<code>c(season-prior_intercept&gt;0,M)</code> indicating the (fixed) prior standard
+deviations on the seasonal terms. A single number will be recycled
+accordingly. Default is <code>prior_season=FALSE</code>.</p></dd>
 
 
 <dt id="arg-prior-phi">prior_phi<a class="anchor" aria-label="anchor" href="#arg-prior-phi"></a></dt>
@@ -296,27 +320,27 @@ Multivariate Stochastic Volatility in R with stochvol and factorstochvol.
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Posterior median of reduced-form coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              GDPC1 CPIAUCSL FEDFUNDS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> GDPC1.l1     0.241    0.008    0.019</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> CPIAUCSL.l1 -0.037    0.616   -0.003</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> FEDFUNDS.l1  0.009    0.038    1.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> intercept    0.006    0.001    0.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> GDPC1.l1     0.253    0.009    0.029</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> CPIAUCSL.l1 -0.103    0.610   -0.001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> FEDFUNDS.l1  0.022    0.038    1.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> intercept    0.005    0.001    0.000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Posterior interquartile range of of reduced-form coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             GDPC1 CPIAUCSL FEDFUNDS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> GDPC1.l1    0.097    0.031    0.025</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> CPIAUCSL.l1 0.094    0.092    0.015</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> FEDFUNDS.l1 0.016    0.013    0.007</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> intercept   0.001    0.001    0.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> GDPC1.l1    0.035    0.030    0.026</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> CPIAUCSL.l1 0.057    0.091    0.014</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> FEDFUNDS.l1 0.006    0.014    0.007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> intercept   0.000    0.001    0.000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Posterior median of factor loadings:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          factor1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> GDPC1          0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> CPIAUCSL       0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> FEDFUNDS       0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> GDPC1      0.006</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> CPIAUCSL   0.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> FEDFUNDS   0.000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Posterior interquartile range of factor loadings:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          factor1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> GDPC1      0.002</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> GDPC1      0.001</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> CPIAUCSL   0.000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> FEDFUNDS   0.000</span>
 <span class="r-in"><span></span></span>

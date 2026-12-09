@@ -41,7 +41,7 @@ mod <- bvar(train, quiet = TRUE)
 predictions <- predict(mod, ahead = 1L)
 #> 'stable=TRUE': Calling 'stable_bvar()' to discard those posterior
 #>           draws that do not fulfill the stable criterion.
-#> Using the remaining 614 stable posterior draws for prediction!
+#> Using the remaining 553 stable posterior draws for prediction!
 sum <- summary(predictions)
 print(sum)
 #> 
@@ -49,22 +49,22 @@ print(sum)
 #> , , GDPC1
 #> 
 #>          t+1
-#> 5%  -0.08261
-#> 50% -0.01832
-#> 95%  0.03914
+#> 5%  -0.07376
+#> 50% -0.01898
+#> 95%  0.02761
 #> 
 #> , , CPIAUCSL
 #> 
-#>           t+1
-#> 5%  -0.019419
-#> 50% -0.008403
-#> 95%  0.002615
+#>          t+1
+#> 5%  -0.01903
+#> 50% -0.00738
+#> 95%  0.00376
 #> 
 #> , , FEDFUNDS
 #> 
 #>           t+1
-#> 5%  -0.021506
-#> 50% -0.003495
-#> 95%  0.013607
+#> 5%  -0.021678
+#> 50% -0.002981
+#> 95%  0.015564
 #> 
 ```

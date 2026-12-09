@@ -53,6 +53,6 @@ mod <- bvar(data, sv_keep = "all", quiet = TRUE)
 # Discard "unstable" draws
 stable_mod <- stable_bvar(mod)
 #> Original 'bayesianVARs_bvar' object consists of 1000 posterior draws.
-#> Detected 449 unstable draws.
-#> Remaining draws: 551!
+#> Detected 618 unstable draws.
+#> Remaining draws: 382!
 ```
