@@ -25,6 +25,13 @@ get_startvals(
 (intercept) will be included. In case of numeric input, a value of 0 is
 interpreted as \code{FALSE} and a positive non-zero value as \code{TRUE}.}
 
+\item{trend}{single logical or numeric indicating whether a trend term will
+be included. In case of numeric input, a value of 0 is interpreted as
+\code{FALSE} and a positive non-zero value as \code{TRUE}.}
+
+\item{season}{single integer indicating the frequency if seasonal dummy
+variables are included.}
+
 \item{data}{Optional. Data matrix.}
 
 \item{nobs}{single integer, indicating the number of observations of \code{data}.}
@@ -47,9 +54,10 @@ prior_phi <- specify_prior_phi(data, lags = 1L)
 prior_sigma <- specify_prior_sigma(data, quiet = TRUE)
 
 # Get starting values
-startvals <- get_startvals(prior_phi, prior_sigma, intercept = 10, data = data)
+startvals <- get_startvals(prior_phi, prior_sigma, intercept = 10, 
+                           trend = FALSE, season = FALSE, data = data)
 # Estimate a model
-mod <- bvar(data, lags = 1L, prior_intercept = 10, draws = 10L, burnin = 0L, 
+mod <- bvar(data, lags = 1L, prior_intercept = 10, draws = 10L, burnin = 0L,
             startvals = startvals, quiet = TRUE)
 
 }

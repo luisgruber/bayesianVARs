@@ -50,6 +50,17 @@
 #'  indicating the (fixed) prior standard deviations on the constant term. A
 #'  single number will be recycled accordingly. Default is
 #'  \code{prior_intercept=10}.
+#'@param prior_trend Either \code{prior_trend=FALSE} and no trend term will be
+#'  included. Or a numeric vector of length \eqn{M} indicating the (fixed) prior
+#'  standard deviations on the trend term. A single number will be recycled
+#'  accordingly. Default is \code{prior_trend=FALSE}.
+#'@param season single integer greater than 1 indicating the frequency when
+#'  seasonal dummy variables are included .
+#'@param prior_season Either \code{prior_season=FALSE} and no seasonal dummy
+#'  variables will be included. Or a matrix of dimension
+#'  `c(season-prior_intercept>0,M)` indicating the (fixed) prior standard
+#'  deviations on the seasonal terms. A single number will be recycled
+#'  accordingly. Default is \code{prior_season=FALSE}.
 #'@param prior_phi \code{bayesianVARs_prior_phi} object specifying prior for the
 #'  reduced form VAR coefficients. Best use constructor
 #'  \code{\link{specify_prior_phi}}.

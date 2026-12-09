@@ -2541,6 +2541,11 @@ validate_bayesianVARs_startvals <- function(x) {
 #' @param intercept single logical or numeric indicating whether a constant term
 #'   (intercept) will be included. In case of numeric input, a value of 0 is
 #'   interpreted as `FALSE` and a positive non-zero value as `TRUE`.
+#' @param trend single logical or numeric indicating whether a trend term will
+#'   be included. In case of numeric input, a value of 0 is interpreted as
+#'   `FALSE` and a positive non-zero value as `TRUE`.
+#' @param season single integer indicating the frequency if seasonal dummy
+#'   variables are included.
 #' @param data  Optional. Data matrix.
 #' @param nobs single integer, indicating the number of observations of `data`.
 #'
@@ -2556,9 +2561,10 @@ validate_bayesianVARs_startvals <- function(x) {
 #' prior_sigma <- specify_prior_sigma(data, quiet = TRUE)
 #'
 #' # Get starting values
-#' startvals <- get_startvals(prior_phi, prior_sigma, intercept = 10, data = data)
+#' startvals <- get_startvals(prior_phi, prior_sigma, intercept = 10, 
+#'                            trend = FALSE, season = FALSE, data = data)
 #' # Estimate a model
-#' mod <- bvar(data, lags = 1L, prior_intercept = 10, draws = 10L, burnin = 0L, 
+#' mod <- bvar(data, lags = 1L, prior_intercept = 10, draws = 10L, burnin = 0L,
 #'             startvals = startvals, quiet = TRUE)
 #' 
 get_startvals <- function(prior_phi, prior_sigma, intercept, trend, season = 0,
