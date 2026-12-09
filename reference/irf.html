@@ -50,6 +50,7 @@
 <span>  structural_restrictions <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  shocks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  hairy <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"structural"</span>, <span class="st">"forecast_errors"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -76,13 +77,19 @@ correspond to shocks with a meaningful interpretation.</p></dd>
 
 <dt id="arg-shocks">shocks<a class="anchor" aria-label="anchor" href="#arg-shocks"></a></dt>
 <dd><p>an matrix with r rows, where r is the number of shocks (see 'Details'). Each column specifies a shock.
-Default: <code>diag(r)</code>, will calculate the responses to all structural (or factor) shocks of one standard deviation.</p></dd>
+Default: <code>diag(r)</code>, will calculate the responses to all structural (or factor) shocks
+(or forecast errors, if <code>type="forecast_errors"</code>) of one standard deviation.</p></dd>
 
 
 <dt id="arg-hairy">hairy<a class="anchor" aria-label="anchor" href="#arg-hairy"></a></dt>
 <dd><p>set to <code>TRUE</code> in order to plot each path seperately.
 To show valid quantiles, an Bayes optimal order of the posterior samples will be calculated which can take a long time
 even for moderately many samples. Default: <code>FALSE</code>.</p></dd>
+
+
+<dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
+<dd><p><code>"structural"</code> (default) for the responses to the structural (or factor) shocks,
+or <code>"forecast_errors"</code> for the responses to the reduced form errors.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -109,6 +116,9 @@ the reduced form parameters in <code>x</code>. Default: <code>2</code>.</p></dd>
 of factors.</p>
 <p>If the Cholesky model was used, then the number of shocks is equal to the
 number of variables.</p>
+<p>If <code>type="forecast_errors"</code>, a shock corresponds to one standard deviation of the respective
+forecast error at the last time point. Forecast errors are correlated, so these IRFs
+do not have a structural interpretation.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

@@ -11,6 +11,7 @@ irf(
   structural_restrictions = NULL,
   shocks = NULL,
   hairy = FALSE,
+  type = c("structural", "forecast_errors"),
   ...
 )
 ```
@@ -40,8 +41,9 @@ irf(
 
   an matrix with r rows, where r is the number of shocks (see
   'Details'). Each column specifies a shock. Default: `diag(r)`, will
-  calculate the responses to all structural (or factor) shocks of one
-  standard deviation.
+  calculate the responses to all structural (or factor) shocks (or
+  forecast errors, if `type="forecast_errors"`) of one standard
+  deviation.
 
 - hairy:
 
@@ -49,6 +51,12 @@ irf(
   quantiles, an Bayes optimal order of the posterior samples will be
   calculated which can take a long time even for moderately many
   samples. Default: `FALSE`.
+
+- type:
+
+  `"structural"` (default) for the responses to the structural (or
+  factor) shocks, or `"forecast_errors"` for the responses to the
+  reduced form errors.
 
 - ...:
 
@@ -79,6 +87,11 @@ number of factors.
 
 If the Cholesky model was used, then the number of shocks is equal to
 the number of variables.
+
+If `type="forecast_errors"`, a shock corresponds to one standard
+deviation of the respective forecast error at the last time point.
+Forecast errors are correlated, so these IRFs do not have a structural
+interpretation.
 
 ## References
 
