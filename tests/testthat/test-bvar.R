@@ -7,6 +7,8 @@ test_that("setup mainly PHI", {
   lag_values <- c(0L,1L,3L)
   PHI_priors <- c("normal","HMP", "SSVS", "NG", "DL", "R2D2", "HS") #"HMP"
   intercept_values <- c(0,10)
+  trend_values <- c(0,10)
+  season_values <- c(0,2)
   sv_keep <- c("all","last")
   semi_groups <- c("global", "olcl-lagwise")
   keep <- "last"
@@ -21,65 +23,77 @@ test_that("setup mainly PHI", {
       for(errs in error_spec){
         prior_sigma <- specify_prior_sigma(data = y, type = errs, quiet = TRUE)
         for(intercept in intercept_values){
-          myintercept <- if(intercept==0) FALSE else intercept
-          for(prior in PHI_priors){
-            for(group in semi_groups){
-              if(!(prior %in% c("SSVS", "NG", "DL", "R2D2", "HS")) & which(semi_groups==group)>1) {
-                next
-              }
-              for(ssvs_p in ssvs_specs){
-                if(prior != "SSVS" & which(ssvs_specs==ssvs_p)>1) {
+          myintercept <- if(intercept == 0) FALSE else intercept
+          for(trend in trend_values) {
+            mytrend <- if(trend == 0) FALSE else trend
+            for(sea in season_values) {
+              myseason <- if(!sea) NULL else sea
+              prior_season <- if(!sea) FALSE else 10
+              for(prior in PHI_priors){
+                if(prior != "normal" & (which(season_values==sea)>1 | which(trend_values==trend)>1 |
+                                        which(intercept_values==intercept)>1)) {
                   next
                 }
-                for(a_shrink in gl_specs){
-                  if(!(prior %in% c("DL", "NG", "R2D2")) & which(gl_specs==a_shrink)>1) {
+                for(group in semi_groups){
+                  if(!(prior %in% c("SSVS", "NG", "DL", "R2D2", "HS")) & which(semi_groups==group)>1) {
                     next
                   }
-                  if(prior == "normal"){
-                    prior_phi <- specify_prior_phi(data = y, lags = lags, prior = prior, normal_sds = 10)
-                  }else if(prior == "HMP"){
-                    prior_phi <- specify_prior_phi(data = y, lags = lags, prior = prior)
-                  }else if(prior == "SSVS" || prior == "NG" || prior == "DL" ||
-                           prior == "R2D2" || prior == "HS"){
-                    if(prior == "SSVS"){
-                      if(ssvs_p == 1){
-                        ssvs_p = c(1,1)
-                      }
-                      prior_phi <- specify_prior_phi(data = y, lags = lags, prior = prior,
-                                                     global_grouping = group,
-                                                     SSVS_a = ssvs_p)
-                    }else if(prior == "NG" || prior == "DL" || prior == "R2D2" ){
-                      if(a_shrink==1){
-                        a_shrink <- cbind(seq(0.1,1,by=.1), rep(1/10,10))
-                      }
-                      if(prior == "NG"){
-                        prior_phi <- specify_prior_phi(data = y, lags = lags, prior = prior,
-                                                       global_grouping = group,
-                                                       NG_a = a_shrink)
-                      }else if(prior == "R2D2"){
-                        prior_phi <- specify_prior_phi(data = y, lags = lags, prior = prior,
-                                                       global_grouping = group,
-                                                       R2D2_a = a_shrink)
-                      }else if(prior == "DL"){
-                        prior_phi <- specify_prior_phi(data = y, lags = lags, prior = prior,
-                                                       global_grouping = group,
-                                                       DL_a = a_shrink)
-                      }
-                      
-                    }else if(prior == "HS"){
-                      prior_phi <- specify_prior_phi(data = y, lags = lags, prior = prior,
-                                                     global_grouping = group)
+                  for(ssvs_p in ssvs_specs){
+                    if(prior != "SSVS" & which(ssvs_specs==ssvs_p)>1) {
+                      next
                     }
-                  }
-                  expect_no_condition(bvar(y , lags = lags, prior_intercept = myintercept,
-                                           draws = draws, burnin = burnin, thin = thin,
-                                           prior_phi = prior_phi, prior_sigma = prior_sigma,
-                                           sv_keep = keep,
-                                           quiet = TRUE))
-                }# a_shrink end
-              }# ssvs_p end 
-            }# group end
-          }# prior end
+                    for(a_shrink in gl_specs){
+                      if(!(prior %in% c("DL", "NG", "R2D2")) & which(gl_specs==a_shrink)>1) {
+                        next
+                      }
+                      if(prior == "normal"){
+                        prior_phi <- specify_prior_phi(data = y, lags = lags, prior = prior, normal_sds = 10)
+                      }else if(prior == "HMP"){
+                        prior_phi <- specify_prior_phi(data = y, lags = lags, prior = prior)
+                      }else if(prior == "SSVS" || prior == "NG" || prior == "DL" ||
+                               prior == "R2D2" || prior == "HS"){
+                        if(prior == "SSVS"){
+                          if(ssvs_p == 1){
+                            ssvs_p = c(1,1)
+                          }
+                          prior_phi <- specify_prior_phi(data = y, lags = lags, prior = prior,
+                                                         global_grouping = group,
+                                                         SSVS_a = ssvs_p)
+                        }else if(prior == "NG" || prior == "DL" || prior == "R2D2" ){
+                          if(a_shrink==1){
+                            a_shrink <- cbind(seq(0.1,1,by=.1), rep(1/10,10))
+                          }
+                          if(prior == "NG"){
+                            prior_phi <- specify_prior_phi(data = y, lags = lags, prior = prior,
+                                                           global_grouping = group,
+                                                           NG_a = a_shrink)
+                          }else if(prior == "R2D2"){
+                            prior_phi <- specify_prior_phi(data = y, lags = lags, prior = prior,
+                                                           global_grouping = group,
+                                                           R2D2_a = a_shrink)
+                          }else if(prior == "DL"){
+                            prior_phi <- specify_prior_phi(data = y, lags = lags, prior = prior,
+                                                           global_grouping = group,
+                                                           DL_a = a_shrink)
+                          }
+                          
+                        }else if(prior == "HS"){
+                          prior_phi <- specify_prior_phi(data = y, lags = lags, prior = prior,
+                                                         global_grouping = group)
+                        }
+                      }
+                      expect_no_condition(bvar(y, lags = lags, prior_intercept = myintercept,
+                                               draws = draws, burnin = burnin, thin = thin,
+                                               prior_phi = prior_phi, prior_sigma = prior_sigma,
+                                               sv_keep = keep, prior_trend = mytrend,
+                                               season = myseason, prior_season = prior_season,
+                                               quiet = TRUE))
+                    }# a_shrink end
+                  }# ssvs_p end 
+                }# group end
+              }# prior end
+            }# season end
+          }# trend end
         }# intercept end
       }# errs end
     }# lags end
