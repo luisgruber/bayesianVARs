@@ -2809,20 +2809,14 @@ predict.bayesianVARs_bvar <- function(object, ahead = 1L, each = 1L, stable = TR
 
   # data preparation
   variables <- colnames(object$Y)
-  # draws <- dim(object$PHI)[1]
-  # lags <- object$lags # number of lags
   M <- ncol(object$Y)
-  #if(any(SV)) {
   # extract sv parameters
   sv_mu <- matrix(object[["sigma_para"]][["sv_para"]][1,sv_indicator,], length(sv_indicator), dim(object[["sigma_para"]][["sv_para"]])[3])
   sv_phi <- matrix(object[["sigma_para"]][["sv_para"]][2,sv_indicator,], length(sv_indicator), dim(object[["sigma_para"]][["sv_para"]])[3])
   sv_sigma <- matrix(object[["sigma_para"]][["sv_para"]][3,sv_indicator,], length(sv_indicator), dim(object[["sigma_para"]][["sv_para"]])[3])
-  #}
   # extract current state of logvariance (in case of homoscedasticity one could pick any, since constant...)
   sv_h_T <- object$logvar[dim(object$logvar)[1],,]
-  X_T_plus_1 <- as.numeric(object$datamat[nrow(object$datamat), 1:(object$config$lags*M)])
-  if(object$config$prior_intercept>0) X_T_plus_1 <- c(X_T_plus_1, 1)
-
+  Y_last_p <- as.numeric(object$datamat[nrow(object$datamat), 1:(object$config$lags*M)])
 
   LPL_subset <- logical(1L)
   VoI <- 1L
@@ -2846,8 +2840,25 @@ predict.bayesianVARs_bvar <- function(object, ahead = 1L, each = 1L, stable = TR
     colnames(Y_obs) <- variables
   }
   sv_indicator <- as.integer(sv_indicator - 1L)
+  
+  intercept <- object[["config"]][["prior_intercept"]] > 0
+  trend <- object[["config"]][["prior_trend"]] > 0
+  isSeason <- object[["config"]][["season"]] > 0 && !base::isFALSE(object[["config"]][["prior_season"]])
+  trend_start <- if(trend) as.integer(object[["datamat"]][nrow(object[["datamat"]]),"trend"]) else 0L
+  season <- object[["config"]][["season"]]
+  season_start <- if(isSeason) {
+    last_s <- object[["datamat"]][nrow(object[["datamat"]]), (ncol(object[["datamat"]]) - season + 1 + intercept):ncol(object[["datamat"]])]
+    last_season <- if(!any(last_s!=0)) {
+      as.integer(season)
+    } else {
+      which(last_s==1)
+    }
+    last_season
+  } else {
+    0L
+  }
   ret <- out_of_sample(each,
-                       X_T_plus_1,
+                       Y_last_p,
                        object$PHI,
                        object$U,
                        object$facload,
@@ -2862,7 +2873,13 @@ predict.bayesianVARs_bvar <- function(object, ahead = 1L, each = 1L, stable = TR
                        Y_obs,
                        LPL_subset,
                        as.integer(VoI-1),
-                       simulate_predictive)
+                       simulate_predictive,
+                       intercept,
+                       trend,
+                       isSeason,
+                       trend_start,
+                       season,
+                       season_start)
 
 
   if(LPL){

@@ -47,7 +47,7 @@ void build_sigma(arma::mat& Sigma, arma::mat& Sigma_chol, const bool& factor,
                  const int& factors, const int& m, const arma::vec u,
                  const bool& return_chol){
   if(factor){
-    Sigma = facload;//.each_row()%arma::exp(logvar.slice(r)(t, span(m,m+r-1))/2);
+    Sigma = facload;
     Sigma.each_row() %= arma::exp(logvar_t.subvec(m,m+factors-1)/2);
     Sigma = Sigma*Sigma.t();
     Sigma.diag() += arma::exp(logvar_t.subvec(0,m-1));
@@ -92,35 +92,6 @@ void predict_y(arma::rowvec& y_pred,
   }
 }
 
-// // [[Rcpp::export]]
-// arma::mat PHI_power_ret(const arma::mat& PHI, const int& power) {
-//
-//   const int M = PHI.n_cols;
-//   const int K_plus = PHI.n_rows;
-//   const int p = K_plus/M;
-//   const int K = p*M;
-//   arma::mat PHI_power(arma::size(PHI));
-//   arma::mat PHI_tmp = PHI;
-//   if(power==1){
-//     PHI_power = PHI;
-//   }else if(power > 1){
-//     for(int f=0; f<(power-1); ++f){
-//       for(int i=0; i<p; ++i){
-//         PHI_power.rows(i*M, ((i+1)*M-1)) = PHI.rows(i*M, ((i+1)*M-1)) * PHI_tmp.rows(0,M-1);
-//         if(i<(p-1)){
-//           PHI_power.rows(i*M, ((i+1)*M-1)) += PHI_tmp.rows((i+1)*M, ((i+2)*M-1));
-//         }
-//       }
-//       if(K_plus>K){
-//         PHI_power.row(K_plus-1) = PHI.row(K_plus-1) * PHI_tmp.rows(0,M-1) + PHI_tmp.row(K_plus-1);
-//       }
-//       PHI_tmp = PHI_power;
-//     }
-//   }
-//
-//   return PHI_power;
-// }
-
 
 void PHI_power0(arma::mat& PHI_power, const arma::mat& PHI) {
 
@@ -147,13 +118,10 @@ void Sigma_pred_uncond(arma::mat& Sigma_large,
                  const arma::mat& Sigma,
                  const int M,
                  const int p,
-                 const int K_plus
+                 const int K
 ){
-
-  arma::mat Sigma_large_trans(K_plus, K_plus, arma::fill::zeros);
   arma::mat tmp_mat(arma::size(Sigma_large));
 
-  arma::uvec lowertri = arma::trimatl_ind(arma::size(Sigma_large), -1);
   if(p>1){
     tmp_mat.zeros();
     if(n_ahead>0){
@@ -165,8 +133,12 @@ void Sigma_pred_uncond(arma::mat& Sigma_large,
       Sigma_large.submat(0,0,M-1,M-1) =
         tmp_mat.rows(0,M-1).cols(0,std::min(n_ahead,p)*M-1) * PHI.rows(0, std::min(n_ahead,p)*M-1);
       Sigma_large.cols(M, p*M-1) = tmp_mat.cols(0, (p-1)*M-1);
-      Sigma_large_trans = Sigma_large.t();
-      Sigma_large(lowertri) = Sigma_large_trans(lowertri);
+      // Fill lower triangle from upper (in place)
+      for(int i = 0; i<K; ++i) {
+        for(int j = i+1; j<K; ++j) {
+          Sigma_large(j,i) = Sigma_large(i,j);
+        }
+      }
     }
   }else if(p==1){
     if(n_ahead>0){
@@ -214,7 +186,7 @@ Rcpp::NumericVector predh(const arma::mat& logvar_T, const arma::ivec& ahead,
 
 // [[Rcpp::export]]
 Rcpp::List out_of_sample(const int& each,
-                         const arma::rowvec& X_T_plus_1,
+                         const arma::rowvec& Y_last_p,
                          const arma::cube& PHI,
                          const arma::mat& U,
                          const arma::cube& facload,
@@ -229,17 +201,22 @@ Rcpp::List out_of_sample(const int& each,
                          const arma::mat& Y_obs,
                          const bool& LPL_subset,
                          const arma::urowvec& VoI,
-                         const bool& simulate_predictive) {
+                         const bool& simulate_predictive,
+                         const bool intercept,
+                         const bool trend,
+                         const bool isSeason,
+                         const int trend_start,
+                         const int season,
+                         const int season_start) {
 
   const int posterior_draws = PHI.n_slices;
   const int nsave = posterior_draws*each;
   const int ahead_length = ahead.n_elem;
   const int max_ahead = arma::max(ahead);
   const int M = PHI.n_cols;
-  const int K_plus = PHI.n_rows;
-  const int lags = K_plus/M;
+  const int K = Y_last_p.n_elem;
+  const int lags = K/M;
   const bool anySV = sv_indicator.n_elem > 0;
-  // const int K = lags*M;
   int factors = logvar_T.n_rows;
   factors += -M;
 
@@ -256,45 +233,27 @@ Rcpp::List out_of_sample(const int& each,
   arma::mat LPL_sub_draws(LPL_sub_draws_rcpp.begin(), LPL_sub_draws_rcpp.nrow(), LPL_sub_draws_rcpp.ncol(), false);
 
   // create objects needed for intermediate storage
-  arma::mat PHI_power(PHI.n_rows, PHI.n_cols);
-  arma::rowvec y_pred(M);
-  // arma::rowvec pred_mean(K_plus);
   arma::mat facload_mat;
   arma::vec u_vec;
   arma::mat Sigma(M,M);
   arma::mat Sigma_chol(M,M);
-  arma::cube Sigma_comp(PHI.n_rows, PHI.n_rows, each ,arma::fill::zeros);
-  arma::mat Sigma_large_tmp(PHI.n_rows, PHI.n_rows);
+  arma::cube Sigma_comp(K, K, each ,arma::fill::zeros);
+  arma::mat Sigma_large_tmp(K, K);
   arma::vec logvar_pred_mean(sv_indicator.n_elem);
   arma::vec logvar_pred_variance(sv_indicator.n_elem);
   arma::vec rand_vec_logvar(sv_indicator.n_elem);
   arma::vec logvar_pred(M+factors);
   arma::uvec rr(1);
-  //arma::mat flat(M,K_plus);
-  // arma::mat PHI_companion(K_plus, K_plus);
-  // if(lags>1){
-  //   PHI_companion.submat(0,M, lags*M-M-1,lags*M-1).eye();
-  // }
-  // if(K_plus>K){
-  //   PHI_companion.at(K_plus-1,K_plus-1) = 1.;
-  // }
-  // // predict logvariances
-  // arma::ivec ahead_logvar(max_ahead, arma::fill::zeros);
-  // for(int i=0; i<max_ahead;++i){
-  //   ahead_logvar(i) += i+1;
-  // }
-  // arma::cube logvar_pred = predh(logvar_T,ahead_logvar,
-  //                                each,sv_mu,
-  //                                sv_phi, sv_sigma);
 
   // predict future observations
   int interrupt = 0;
   for(int r=0; r<posterior_draws; ++r){
     rr = r;
+    int trend_i = trend_start;
+    int season_i = season_start;
+    arma::rowvec predictive_mean_lags = Y_last_p;
     Sigma_comp.zeros();
     logvar_pred_variance.zeros();
-    //PHI_companion.cols(0,M-1) = PHI.slice(r);
-    PHI_power = PHI.slice(r);
     int counter = 0;
     for(int i=0; i<max_ahead; ++i){
 
@@ -304,15 +263,33 @@ Rcpp::List out_of_sample(const int& each,
         logvar_pred_variance += arma::pow(sv_sigma.col(r)%arma::pow(sv_phi.col(r), i),2);
       }
 
-      // compute PHI to the power of i+1
-      if(i>0){
-        PHI_power0(PHI_power, PHI.slice(r));
+      arma::rowvec predictive_mean(M, arma::fill::zeros);
+      if(lags>0) {
+        predictive_mean += predictive_mean_lags * PHI.slice(r).head_rows(K);
       }
-      // if(i==0){
-      //   pred_mean = X_T_plus_1 * PHI_companion;
-      // }else if(i>0){
-      //   pred_mean = pred_mean * PHI_companion;
-      // }
+      if(intercept){
+        predictive_mean += PHI.slice(r).row(K);
+      }
+      if(trend){
+        trend_i++;
+        predictive_mean += trend_i*PHI.slice(r).row(intercept+K);
+      }
+      if(isSeason){
+        // update season
+        season_i++;
+        if(season_i>season) {
+          season_i = 1;
+        }
+        if(!intercept || season_i != season) {
+          predictive_mean += PHI.slice(r).row(K-1 + intercept + trend + season_i);
+        }
+      }
+      if(lags>1){
+        predictive_mean_lags.tail(K-M) = predictive_mean_lags.head(K-M);
+      }
+      if(lags>0){
+        predictive_mean_lags.head(M) = predictive_mean;
+      }
 
       if(factor){
         facload_mat = facload.slice(r);
@@ -334,40 +311,27 @@ Rcpp::List out_of_sample(const int& each,
         build_sigma(Sigma, Sigma_chol, factor, facload_mat,
                     logvar_pred.as_row(), factors,
                     M, u_vec, false);
-        // if(i>0){
-        //   Sigma_comp = PHI_companion.t() * Sigma_comp * PHI_companion;
-        // }
-        // Sigma_comp.submat(0,0,M-1,M-1) += Sigma;
         Sigma_large_tmp = Sigma_comp.slice(j);
-        Sigma_pred_uncond(Sigma_large_tmp,
-                          i,
-                          PHI.slice(r),
-                          Sigma,
-                          M,
-                          lags,
-                          K_plus
-        );
+        Sigma_pred_uncond(Sigma_large_tmp, i, PHI.slice(r), Sigma, M, lags, K);
         Sigma_comp.slice(j) = Sigma_large_tmp;
         if(i == ahead(counter) - 1){
 
-          y_pred = X_T_plus_1 * PHI_power;
-
           if(LPL){
             LPL_draws.row(counter).subvec(r+j*posterior_draws,r+j*posterior_draws) = dmvnrm_arma_fast(Y_obs.row(counter),
-                          y_pred,//y_pred, pred_mean.subvec(0,M-1)
+                          predictive_mean,
                           Sigma_large_tmp.submat(0,0,M-1,M-1),
                          true);
             if(LPL_subset){
               arma::mat Y_obs_VoI = Y_obs.cols(VoI);
               LPL_sub_draws.row(counter).subvec(r+j*posterior_draws,r+j*posterior_draws) = dmvnrm_arma_fast(Y_obs_VoI.row(counter),
-                                y_pred.cols(VoI),//y_pred, pred_mean.subvec(0,M-1)
+                                predictive_mean.cols(VoI),
                                 Sigma_large_tmp.submat(VoI,VoI),
                                 true);
             }
             for(int ii=0; ii<M; ++ii){
               PL_univariate_draws.slice(r+j*posterior_draws).at(counter,ii) =
                 R::dnorm(Y_obs.at(counter,ii),
-                         y_pred(ii),//pred_mean(ii),
+                         predictive_mean(ii),
                          std::sqrt(Sigma_large_tmp.at(ii,ii)),
                          false);
             }
@@ -376,8 +340,7 @@ Rcpp::List out_of_sample(const int& each,
             arma::rowvec rand_vec(M);
             rand_vec.imbue(R::norm_rand);
             arma::mat Sigma_chol_pred = arma::chol(Sigma_large_tmp.submat(0,0,M-1,M-1));
-            y_pred += rand_vec * Sigma_chol_pred;
-            predictions.slice(r+j*posterior_draws).row(counter) = y_pred;//pred_mean.subvec(0,M-1) + rand_vec * Sigma_chol_pred;//y_pred;
+            predictions.slice(r+j*posterior_draws).row(counter) = predictive_mean + rand_vec * Sigma_chol_pred;
           }
           if(j==(each-1)){
             counter++;
