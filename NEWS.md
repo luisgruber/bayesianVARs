@@ -1,5 +1,6 @@
 # bayesianVARs (development version)
 
+* new feature: possibility of including trend and seasonal dummy variables in `bvar()`.
 * new feature: `update_bvar()` updates MCMC-chain from existing `bayesianVARs_bvar`-object.
 * new feature: `bvar(..., prior_phi)` with `prior_phi <- specify_prior_phi(..., stable=TRUE)` samples from the posterior under a prior restricted to the 'stable' parameter space.
 * new feature: possibility of estimating a VAR(0) (VAR with zero lags) and of specifying 0 factors for the factor error specification.
