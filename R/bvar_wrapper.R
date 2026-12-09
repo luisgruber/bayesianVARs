@@ -430,19 +430,20 @@ bvar <- function(data,
     # exists even when OLS estimate does not exist (in situations where Tobs < K)
     # N(0, 10^3) on PHI, and invWish(I, M+2) on Sigma
     XX <- crossprod(X)
-    if((K+intercept) > 0L){
-      V_post_flat <- chol2inv(chol(diag(1/rep(10^3, (K+intercept)), nrow = K+intercept) + XX))
+    K_plus <- ncol(X)
+    if(K_plus > 0L){
+      V_post_flat <- chol2inv(chol(diag(1/rep(10^3, K_plus), nrow = K_plus) + XX))
     }
-    PHI_flat <- if((K+intercept) > 0L) {
-      V_post_flat %*% (diag(1/rep(10^3, (K+intercept)), nrow = K+intercept)%*%PHI0 + crossprod(X,Y))
+    PHI_flat <- if(K_plus > 0L) {
+      V_post_flat %*% (diag(1/rep(10^3, K_plus), nrow = K_plus)%*%PHI0 + crossprod(X,Y))
     } else {
       matrix(0, 0, M)
     }
     S_post <- diag(M) + crossprod(Y - X%*%PHI_flat) + crossprod((PHI_flat - PHI0),
-      diag(1/rep(10^3, (K+intercept)), nrow = K+intercept) )%*% (PHI_flat - PHI0)
+      diag(1/rep(10^3, K_plus), nrow = K_plus) )%*% (PHI_flat - PHI0)
     Sigma_flat <- (S_post)/(M +2 + Tobs - M - 1)
 
-    # standard errors of flat phi posterior estimates, except those of intercept
+    # standard errors of flat phi posterior estimates, except those of deterministic terms
     sigma_phi <- matrix(sqrt( rep(diag(Sigma_flat), each = K) * rep(diag(V_post_flat[1:K, 1:K]), M)), K, M)
     if(length(sigma_phi)!=lags*M^2){
       stop(paste0(length(sigma_phi), " length(sigma_phi)!= lags*M^2"))
