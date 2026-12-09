@@ -91,7 +91,7 @@ void single_bvar(arma::mat& PHI, arma::mat& PHI_priorvariance, arma::vec& a,
   if(isSeason) {
     coef_priorvariance.tail_rows(season- isIntercept) = priorSeason;
   }
-  if(K>0){
+  if(K>0 || isTrend || isIntercept || isSeason){
     try{
       sample_PHI(PHI, PHI_priormean, Y, X, coef_priorvariance, abs_floor, 
                  stable, stable_lim, sigma_type, logvar, 
