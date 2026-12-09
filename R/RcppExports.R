@@ -55,8 +55,8 @@ predh <- function(logvar_T, ahead, each, sv_mu, sv_phi, sv_sigma) {
     .Call(`_bayesianVARs_predh`, logvar_T, ahead, each, sv_mu, sv_phi, sv_sigma)
 }
 
-out_of_sample <- function(each, X_T_plus_1, PHI, U, facload, logvar_T, ahead, sv_mu, sv_phi, sv_sigma, sv_indicator, factor, LPL, Y_obs, LPL_subset, VoI, simulate_predictive) {
-    .Call(`_bayesianVARs_out_of_sample`, each, X_T_plus_1, PHI, U, facload, logvar_T, ahead, sv_mu, sv_phi, sv_sigma, sv_indicator, factor, LPL, Y_obs, LPL_subset, VoI, simulate_predictive)
+out_of_sample <- function(each, Y_last_p, PHI, U, facload, logvar_T, ahead, sv_mu, sv_phi, sv_sigma, sv_indicator, factor, LPL, Y_obs, LPL_subset, VoI, simulate_predictive, intercept, trend, isSeason, trend_start, season, season_start) {
+    .Call(`_bayesianVARs_out_of_sample`, each, Y_last_p, PHI, U, facload, logvar_T, ahead, sv_mu, sv_phi, sv_sigma, sv_indicator, factor, LPL, Y_obs, LPL_subset, VoI, simulate_predictive, intercept, trend, isSeason, trend_start, season, season_start)
 }
 
 insample <- function(X, PHI, U, facload, logvar, prediction, factor) {

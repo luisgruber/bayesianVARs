@@ -180,13 +180,13 @@ BEGIN_RCPP
 END_RCPP
 }
 // out_of_sample
-Rcpp::List out_of_sample(const int& each, const arma::rowvec& X_T_plus_1, const arma::cube& PHI, const arma::mat& U, const arma::cube& facload, const arma::mat& logvar_T, const arma::ivec& ahead, const arma::mat& sv_mu, const arma::mat& sv_phi, const arma::mat& sv_sigma, const arma::uvec& sv_indicator, const bool& factor, const bool& LPL, const arma::mat& Y_obs, const bool& LPL_subset, const arma::urowvec& VoI, const bool& simulate_predictive);
-RcppExport SEXP _bayesianVARs_out_of_sample(SEXP eachSEXP, SEXP X_T_plus_1SEXP, SEXP PHISEXP, SEXP USEXP, SEXP facloadSEXP, SEXP logvar_TSEXP, SEXP aheadSEXP, SEXP sv_muSEXP, SEXP sv_phiSEXP, SEXP sv_sigmaSEXP, SEXP sv_indicatorSEXP, SEXP factorSEXP, SEXP LPLSEXP, SEXP Y_obsSEXP, SEXP LPL_subsetSEXP, SEXP VoISEXP, SEXP simulate_predictiveSEXP) {
+Rcpp::List out_of_sample(const int& each, const arma::rowvec& Y_last_p, const arma::cube& PHI, const arma::mat& U, const arma::cube& facload, const arma::mat& logvar_T, const arma::ivec& ahead, const arma::mat& sv_mu, const arma::mat& sv_phi, const arma::mat& sv_sigma, const arma::uvec& sv_indicator, const bool& factor, const bool& LPL, const arma::mat& Y_obs, const bool& LPL_subset, const arma::urowvec& VoI, const bool& simulate_predictive, const bool intercept, const bool trend, const bool isSeason, const int trend_start, const int season, const int season_start);
+RcppExport SEXP _bayesianVARs_out_of_sample(SEXP eachSEXP, SEXP Y_last_pSEXP, SEXP PHISEXP, SEXP USEXP, SEXP facloadSEXP, SEXP logvar_TSEXP, SEXP aheadSEXP, SEXP sv_muSEXP, SEXP sv_phiSEXP, SEXP sv_sigmaSEXP, SEXP sv_indicatorSEXP, SEXP factorSEXP, SEXP LPLSEXP, SEXP Y_obsSEXP, SEXP LPL_subsetSEXP, SEXP VoISEXP, SEXP simulate_predictiveSEXP, SEXP interceptSEXP, SEXP trendSEXP, SEXP isSeasonSEXP, SEXP trend_startSEXP, SEXP seasonSEXP, SEXP season_startSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const int& >::type each(eachSEXP);
-    Rcpp::traits::input_parameter< const arma::rowvec& >::type X_T_plus_1(X_T_plus_1SEXP);
+    Rcpp::traits::input_parameter< const arma::rowvec& >::type Y_last_p(Y_last_pSEXP);
     Rcpp::traits::input_parameter< const arma::cube& >::type PHI(PHISEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type U(USEXP);
     Rcpp::traits::input_parameter< const arma::cube& >::type facload(facloadSEXP);
@@ -202,7 +202,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const bool& >::type LPL_subset(LPL_subsetSEXP);
     Rcpp::traits::input_parameter< const arma::urowvec& >::type VoI(VoISEXP);
     Rcpp::traits::input_parameter< const bool& >::type simulate_predictive(simulate_predictiveSEXP);
-    rcpp_result_gen = Rcpp::wrap(out_of_sample(each, X_T_plus_1, PHI, U, facload, logvar_T, ahead, sv_mu, sv_phi, sv_sigma, sv_indicator, factor, LPL, Y_obs, LPL_subset, VoI, simulate_predictive));
+    Rcpp::traits::input_parameter< const bool >::type intercept(interceptSEXP);
+    Rcpp::traits::input_parameter< const bool >::type trend(trendSEXP);
+    Rcpp::traits::input_parameter< const bool >::type isSeason(isSeasonSEXP);
+    Rcpp::traits::input_parameter< const int >::type trend_start(trend_startSEXP);
+    Rcpp::traits::input_parameter< const int >::type season(seasonSEXP);
+    Rcpp::traits::input_parameter< const int >::type season_start(season_startSEXP);
+    rcpp_result_gen = Rcpp::wrap(out_of_sample(each, Y_last_p, PHI, U, facload, logvar_T, ahead, sv_mu, sv_phi, sv_sigma, sv_indicator, factor, LPL, Y_obs, LPL_subset, VoI, simulate_predictive, intercept, trend, isSeason, trend_start, season, season_start));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -251,7 +257,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_bayesianVARs_sample_PHI_cholesky", (DL_FUNC) &_bayesianVARs_sample_PHI_cholesky, 10},
     {"_bayesianVARs_dmvnrm_arma_fast", (DL_FUNC) &_bayesianVARs_dmvnrm_arma_fast, 4},
     {"_bayesianVARs_predh", (DL_FUNC) &_bayesianVARs_predh, 6},
-    {"_bayesianVARs_out_of_sample", (DL_FUNC) &_bayesianVARs_out_of_sample, 17},
+    {"_bayesianVARs_out_of_sample", (DL_FUNC) &_bayesianVARs_out_of_sample, 23},
     {"_bayesianVARs_insample", (DL_FUNC) &_bayesianVARs_insample, 7},
     {"_bayesianVARs_vcov_cpp", (DL_FUNC) &_bayesianVARs_vcov_cpp, 6},
     {NULL, NULL, 0}
